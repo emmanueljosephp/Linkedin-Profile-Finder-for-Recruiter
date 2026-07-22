@@ -11,7 +11,10 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://linkedin-profile-finder-beige.vercel.app"],
+    allow_origins=[
+        "http://localhost:5173",
+        "https://linkedin-profile-finder-beige.vercel.app",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -25,10 +28,11 @@ def home():
     return {"message": "Backend is working!"}
 
 
+# ==========================================================
+# PROFILE PARSER
+# ==========================================================
+
 def extract_profile_details(snippet: str):
-    """
-    Extract structured information from Google/LinkedIn snippets.
-    """
 
     details = {
         "headline": "",
@@ -44,63 +48,185 @@ def extract_profile_details(snippet: str):
     if not snippet:
         return details
 
-    snippet = snippet.replace("•", "·")
+    text = (
+        snippet.replace("•", " ")
+        .replace("|", " ")
+        .replace("·", " ")
+        .replace("–", "-")
+    )
 
-    parts = [p.strip() for p in snippet.split("·") if p.strip()]
+    # -------------------------
+    # Headline
+    # -------------------------
 
-    # Usually the first part is the headline
-    if parts:
-        details["headline"] = parts[0]
+    headline_patterns = [
+        r"as a ([A-Za-z0-9\s,&/()+\-]+)",
+        r"as an ([A-Za-z0-9\s,&/()+\-]+)",
+        r"currently working as a ([A-Za-z0-9\s,&/()+\-]+)",
+        r"currently working as an ([A-Za-z0-9\s,&/()+\-]+)",
+        r"working as a ([A-Za-z0-9\s,&/()+\-]+)",
+        r"working as an ([A-Za-z0-9\s,&/()+\-]+)",
+        r"([A-Za-z0-9\s,&/()+\-]+?) at [A-Za-z0-9&.,'()\- ]+",
+        r"([A-Za-z0-9\s,&/()+\-]+?) @",
+        r"([A-Za-z0-9\s,&/()+\-]+?) \|",
+    ]
 
-    for part in parts:
+    for pattern in headline_patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            headline = match.group(1).strip()
+            headline = re.sub(r"\s+", " ", headline)
+            details["headline"] = headline
+            break
 
-        lower = part.lower()
+    # -------------------------
+    # Company
+    # -------------------------
 
-        # Experience
-        if lower.startswith("experience:"):
-            company = part.split(":", 1)[1].strip()
+    company_patterns = [
+        r"working for ([A-Za-z0-9&.,'()\- ]+?) as",
+        r"works for ([A-Za-z0-9&.,'()\- ]+?) as",
+        r"currently working at ([A-Za-z0-9&.,'()\- ]+)",
+        r"currently at ([A-Za-z0-9&.,'()\- ]+)",
+        r"employee at ([A-Za-z0-9&.,'()\- ]+)",
+        r"at ([A-Za-z0-9&.,'()\- ]+)",
+        r"@\s*([A-Za-z0-9&.,'()\- ]+)",
+        r"\|\s*([A-Za-z0-9&.,'()\- ]+)",
+        r",\s*([A-Za-z0-9&.,'()\- ]+)$",
+    ]
+
+    for pattern in company_patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+
+        if match:
+            company = match.group(1).strip()
+            company = re.sub(r"\s+", " ", company)
             details["company"] = company
-            details["experience"].append(company)
+            break
+    # -------------------------
+    # Location
+    # -------------------------
 
-        # Education
-        elif lower.startswith("education:"):
-            details["education"] = part.split(":", 1)[1].strip()
+    location_patterns = [
+        r"based in ([A-Za-z\s,\-]+)",
+        r"located in ([A-Za-z\s,\-]+)",
+        r"from ([A-Za-z\s,\-]+)",
+        r"living in ([A-Za-z\s,\-]+)",
+        r"([A-Za-z\s]+,\s*[A-Za-z\s]+,\s*[A-Za-z\s]+)",
+        r"([A-Za-z\s]+,\s*[A-Za-z\s]+)",
+        r"(Greater\s+[A-Za-z\s]+Area)",
+        r"([A-Za-z\s]+ Bay Area)",
+    ]
 
-        # Location (only if explicitly mentioned)
-        elif lower.startswith("location:"):
-            details["location"] = part.split(":", 1)[1].strip()
+    for pattern in location_patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            location = match.group(1).strip()
+            location = re.sub(r"\s+", " ", location)
+            details["location"] = location
+            break
 
-        # Skills
-        elif lower.startswith("skills:"):
-            value = part.split(":", 1)[1].strip()
-            details["skills"] = [
-                skill.strip()
-                for skill in value.split(",")
-                if skill.strip()
-            ]
+      # -------------------------
+    # Education
+    # -------------------------
 
-        # Detect "Software Engineer at Google"
-        elif " at " in part.lower() and not details["company"]:
-            pieces = re.split(r"\bat\b", part, flags=re.IGNORECASE)
+    education_patterns = [
+        r"([A-Za-z0-9\s&,'().\-]+ University)",
+        r"([A-Za-z0-9\s&,'().\-]+ College)",
+        r"([A-Za-z0-9\s&,'().\-]+ Institute(?: of Technology)?)",
+        r"([A-Za-z0-9\s&,'().\-]+ School)",
+        r"(Bachelor(?:'s)? of [A-Za-z\s]+)",
+        r"(Master(?:'s)? of [A-Za-z\s]+)",
+        r"(MBA)",
+        r"(PhD)",
+        r"(B\.?Tech)",
+        r"(M\.?Tech)",
+        r"(B\.?E\.?)",
+        r"(M\.?E\.?)",
+    ]
 
-            if len(pieces) >= 2:
-                details["headline"] = pieces[0].strip()
-                details["company"] = pieces[1].strip()
+    for pattern in education_patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+
+        if match:
+            education = match.group(1).strip()
+            education = re.sub(r"\s+", " ", education)
+            details["education"] = education
+            break
+
+    # -------------------------
+    # Experience
+    # -------------------------
+
+    experience_patterns = [
+        r"(\d+\+?\s+years?(?: of experience)?)",
+        r"over (\d+\+?\s+years?)",
+        r"more than (\d+\+?\s+years?)",
+        r"(\d+\+?\s+yrs?)",
+    ]
+
+    for pattern in experience_patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+
+        if match:
+            details["experience"].append(match.group(1))
+            break
+
+        # -------------------------
+    # Skills
+    # -------------------------
+
+    common_skills = [
+        "Python",
+        "Java",
+        "JavaScript",
+        "TypeScript",
+        "React",
+        "Angular",
+        "Vue",
+        "Node",
+        "Express",
+        "Spring",
+        "Spring Boot",
+        "Django",
+        "Flask",
+        "FastAPI",
+        "AWS",
+        "Azure",
+        "Docker",
+        "Kubernetes",
+        "SQL",
+        "MySQL",
+        "PostgreSQL",
+        "MongoDB",
+        "Redis",
+        "Oracle",
+        "Git",
+        "Linux",
+        "REST",
+        "REST API",
+        "Microservices",
+        "Machine Learning",
+        "Artificial Intelligence",
+        "TensorFlow",
+        "PyTorch",
+    ]
+    normalized_text = text.lower()
+
+    for skill in common_skills:
+        if skill.lower() in normalized_text:
+            details["skills"].append(skill)
+
+    details["skills"] = list(dict.fromkeys(details["skills"]))
 
     return details
 
 
+# ==========================================================
+# TITLE PARSER
+# ==========================================================
+
 def parse_google_title(title: str):
-    """
-    Parse Google titles like:
-
-    John Smith - Software Engineer - Google
-
-    into:
-        name = John Smith
-        job = Software Engineer
-        company = Google
-    """
 
     parsed = {
         "name": title,
@@ -125,8 +251,13 @@ def parse_google_title(title: str):
     return parsed
 
 
+# ==========================================================
+# SEARCH ENDPOINT
+# ==========================================================
+
 @app.get("/search")
 def search(
+    smartKey: str = "",
     name: str = "",
     job: str = "",
     company: str = "",
@@ -134,68 +265,147 @@ def search(
     industry: str = "",
     skills: str = "",
 ):
-    query_parts = ["site:linkedin.com/in"]
+    query_parts = [
+        "site:linkedin.com/in",
+        "-jobs",
+        "-posts",
+        "-company",
+        "LinkedIn",
+    ]
 
-    if name:
-        query_parts.append(f'"{name}"')
+    if smartKey.strip():
+        query_parts.append(smartKey.strip())
+    else:
+        if name.strip():
+            query_parts.append(f'"{name.strip()}"')
 
-    if job:
-        query_parts.append(f'"{job}"')
+        if job.strip():
+            query_parts.append(f'"{job.strip()}"')
 
-    if company:
-        query_parts.append(company)
+        if company.strip():
+            query_parts.append(f'"{company.strip()}"')
 
-    if location:
-        query_parts.append(location)
+        if location.strip():
+            query_parts.append(f'"{location.strip()}"')
 
-    if industry:
-        query_parts.append(f'"{industry}"')
+        if industry.strip():
+            query_parts.append(f'"{industry.strip()}"')
 
-    if skills:
-        query_parts.append(skills)
+        if skills.strip():
+            query_parts.append(f'"{skills.strip()}"')
 
     query = " ".join(query_parts)
 
-    params = {
-        "engine": "google",
-        "q": query,
-        "api_key": SERPAPI_KEY,
-        "num": 100,
-    }
+    print("\n===============================")
+    print("Search Query:")
+    print(query)
+    print("===============================\n")
 
-    search = GoogleSearch(params)
-    results = search.get_dict()
+    # ---------------------------------------
+    # Fetch multiple Google pages
+    # ---------------------------------------
 
-    print("Search Query:", query)
+    all_results = []
+
+    for start in [0, 10, 20, 30]:
+        params = {
+            "engine": "google",
+            "q": query,
+            "api_key": SERPAPI_KEY,
+            "num": 10,
+            "start": start,
+        }
+
+        google_search = GoogleSearch(params)
+        results = google_search.get_dict()
+
+        organic_results = results.get("organic_results", [])
+
+        print(f"Page {start // 10 + 1}: {len(organic_results)} results")
+
+        all_results.extend(organic_results)
+
+    print(f"Total Google results: {len(all_results)}")
+
+    # ---------------------------------------
+    # Build profiles
+    # ---------------------------------------
 
     profiles = []
 
-    for result in results.get("organic_results", []):
+    for result in all_results:
 
+        title = result.get("title", "")
         snippet = result.get("snippet", "")
+        link = result.get("link", "")
 
+        if "linkedin.com/in/" not in link:
+            continue
+
+        title_data = parse_google_title(title)
         details = extract_profile_details(snippet)
 
-        title_data = parse_google_title(result.get("title", ""))
+        profile = {
+            "name": title_data["name"],
+            "job": title_data["job"],
+            "headline": details["headline"] or title_data["job"],
+            "company": details["company"] or title_data["company"],
+            "location": details["location"],
+            "linkedin": link,
+            "snippet": snippet,
+            "about": snippet,
+            "summary": snippet,
+            "bio": snippet,
+            "education": details["education"],
+            "experience": details["experience"],
+            "skills": details["skills"],
+            "projects": details["projects"],
+            "certifications": details["certifications"],
+        }
 
-        profiles.append(
-            {
-                # Interview-required fields
-                "name": title_data["name"],
-                "job": title_data["job"],
-                "headline": details["headline"] or title_data["job"],
-                "company": details["company"] or title_data["company"],
-                "location": details["location"],
+        profiles.append(profile)
 
-                # Existing fields
-                "linkedin": result.get("link", ""),
-                "snippet": snippet,
-                "education": details["education"],
-                "experience": details["experience"],
-                "skills": details["skills"],
-                "projects": details["projects"],
-                "certifications": details["certifications"],
-            }
+    # ---------------------------------------
+    # Remove duplicates
+    # ---------------------------------------
+
+    unique_profiles = []
+    seen = set()
+
+    for profile in profiles:
+        if profile["linkedin"] in seen:
+            continue
+
+        seen.add(profile["linkedin"])
+        unique_profiles.append(profile)
+
+    profiles = unique_profiles
+
+    # ---------------------------------------
+    # Filter by name
+    # ---------------------------------------
+
+    if name.strip():
+        search_name = name.lower().strip()
+
+        profiles = [
+            p for p in profiles
+            if search_name in p["name"].lower()
+        ]
+
+    # ---------------------------------------
+    # Sort best profiles first
+    # ---------------------------------------
+
+    profiles.sort(
+        key=lambda p: (
+            p["headline"] == "",
+            p["company"] == "",
+            p["location"] == "",
+            p["name"] == "",
         )
+    )
+
+    print(f"Returning {len(profiles)} profiles")
 
     return profiles

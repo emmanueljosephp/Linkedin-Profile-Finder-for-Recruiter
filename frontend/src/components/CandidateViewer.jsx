@@ -1,167 +1,297 @@
 import { highlightText } from "../utils/highlight";
+import { FaLinkedin } from "react-icons/fa";
 
-function CandidateViewer({ profile, filters }) {
-  if (!profile) return null;
+function CandidateViewer({ profile, filters, onBack }) {
+    if (!profile) return null;
 
-  const highlightedSnippet = highlightText(profile.snippet || "", filters);
+    const about =
+        profile.about ||
+        profile.summary ||
+        profile.bio ||
+        profile.snippet ||
+        "No summary available.";
 
-  const matches = Object.values(filters).filter(
-    (value) => value && value.trim() !== ""
-  );
+    return (
+        <div className="candidate-viewer">
 
-  return (
-    <div className="candidate-page">
-      <div className="candidate-header">
-        <div>
-          <h1>{profile.name || "Unknown Candidate"}</h1>
+            <button className="back-btn" onClick={onBack}>
+                ← Back to Candidates
+            </button>
 
-          <p className="candidate-role">
-            {profile.headline || profile.job || "Current Job Title Not Available"}
-          </p>
+            {/* ===========================
+                HEADER
+            =========================== */}
 
-          <p>
-            <strong>🏢 Company:</strong>{" "}
-            {profile.company || "Not Available"}
-          </p>
+            <div className="candidate-header">
 
-          <p>
-            <strong>📍 Location:</strong>{" "}
-            {profile.location || "Not Available"}
-          </p>
-        </div>
+                <div className="candidate-avatar">
 
-        <a
-          href={profile.linkedin}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="linkedin-btn"
-        >
-          View LinkedIn Profile
-        </a>
-      </div>
+                    {profile.image ? (
+                        <img
+                            src={profile.image}
+                            alt={profile.name}
+                        />
+                    ) : (
+                        (profile.name || "?")
+                            .charAt(0)
+                            .toUpperCase()
+                    )}
 
-      <div className="candidate-grid">
-        <div className="candidate-card">
-          <h2>Profile Summary</h2>
+                </div>
 
-          <p
-            dangerouslySetInnerHTML={{
-              __html: highlightedSnippet,
-            }}
-          />
-        </div>
+                <div className="candidate-details">
 
-        <div className="candidate-card">
-          <h2>Search Match</h2>
+                    <div className="candidate-name-row">
 
-          <div className="match-tags">
-            {matches.length > 0 ? (
-              matches.map((match, index) => (
-                <span key={index} className="match-tag">
-                  {match}
-                </span>
-              ))
-            ) : (
-              <p>No matching filters.</p>
+                        <h1
+                            dangerouslySetInnerHTML={{
+                                __html: highlightText(
+                                    profile.name || "Unknown Candidate",
+                                    filters
+                                ),
+                            }}
+                        />
+
+                        {profile.linkedin && (
+                            <a
+                                href={profile.linkedin}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="linkedin-logo"
+                                title="Visit LinkedIn Profile"
+                            >
+                                <FaLinkedin
+                                    size={34}
+                                    color="#0A66C2"
+                                />
+                            </a>
+                        )}
+
+                    </div>
+
+                    <h3
+                        className="candidate-role"
+                        dangerouslySetInnerHTML={{
+                            __html: highlightText(
+                                profile.headline ||
+                                    profile.job ||
+                                    "Professional",
+                                filters
+                            ),
+                        }}
+                    />
+
+                    <div className="candidate-basic-info">
+
+                        <div className="info-row">
+                            <strong>Company</strong>
+
+                            <span
+                                dangerouslySetInnerHTML={{
+                                    __html: highlightText(
+                                        profile.company ||
+                                            "Company Not Available",
+                                        filters
+                                    ),
+                                }}
+                            />
+                        </div>
+
+                        <div className="info-row">
+                            <strong>Location</strong>
+
+                            <span
+                                dangerouslySetInnerHTML={{
+                                    __html: highlightText(
+                                        profile.location ||
+                                            "Location Not Available",
+                                        filters
+                                    ),
+                                }}
+                            />
+                        </div>
+
+                    </div>
+
+                    <div className="candidate-section">
+
+                        <h2>About</h2>
+
+                        <div
+                            className="about-text"
+                            dangerouslySetInnerHTML={{
+                                __html: highlightText(
+                                    about,
+                                    filters
+                                ),
+                            }}
+                        />
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            {/* ===========================
+                EDUCATION
+            =========================== */}
+
+            {profile.education && (
+                <div className="candidate-section">
+
+                    <h2>Education</h2>
+
+                    <p
+                        dangerouslySetInnerHTML={{
+                            __html: highlightText(
+                                profile.education,
+                                filters
+                            ),
+                        }}
+                    />
+
+                </div>
             )}
-          </div>
-        </div>
 
-        <div className="candidate-card">
-          <h2>Basic Information</h2>
+            {/* ===========================
+                EXPERIENCE
+            =========================== */}
 
-          <p>
-            <strong>Full Name:</strong>{" "}
-            {profile.name || "Not Available"}
-          </p>
+            {profile.experience?.length > 0 && (
+                <div className="candidate-section">
 
-          <p>
-            <strong>Current Job Title:</strong>{" "}
-            {profile.headline || profile.job || "Not Available"}
-          </p>
+                    <h2>Experience</h2>
 
-          <p>
-            <strong>Company:</strong>{" "}
-            {profile.company || "Not Available"}
-          </p>
+                    <ul className="candidate-list">
 
-          <p>
-            <strong>Location:</strong>{" "}
-            {profile.location || "Not Available"}
-          </p>
+                        {profile.experience.map((exp, index) => (
+                            <li
+                                key={index}
+                                dangerouslySetInnerHTML={{
+                                    __html: highlightText(
+                                        exp,
+                                        filters
+                                    ),
+                                }}
+                            />
+                        ))}
 
-          <p>
-            <strong>LinkedIn:</strong>{" "}
-            <a
-              href={profile.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {profile.linkedin}
-            </a>
-          </p>
-        </div>
+                    </ul>
 
-        {profile.education && (
-          <div className="candidate-card">
-            <h2>Education</h2>
-            <p>{profile.education}</p>
-          </div>
-        )}
+                </div>
+            )}
 
-        {profile.experience && profile.experience.length > 0 && (
-          <div className="candidate-card">
-            <h2>Experience</h2>
+            {/* ===========================
+                SKILLS
+            =========================== */}
 
-            <ul>
-              {profile.experience.map((exp, index) => (
-                <li key={index}>{exp}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+            {profile.skills?.length > 0 && (
+                <div className="candidate-section">
 
-        {profile.skills && profile.skills.length > 0 && (
-          <div className="candidate-card">
-            <h2>Skills</h2>
+                    <h2>Skills</h2>
 
-            <div className="match-tags">
-              {profile.skills.map((skill, index) => (
-                <span key={index} className="match-tag">
-                  {skill}
-                </span>
-              ))}
+                    <div className="match-tags">
+
+                        {profile.skills.map((skill, index) => (
+                            <span
+                                key={index}
+                                className="match-tag"
+                                dangerouslySetInnerHTML={{
+                                    __html: highlightText(
+                                        skill,
+                                        filters
+                                    ),
+                                }}
+                            />
+                        ))}
+
+                    </div>
+
+                </div>
+            )}
+
+            {/* ===========================
+                PROJECTS
+            =========================== */}
+
+            {profile.projects?.length > 0 && (
+                <div className="candidate-section">
+
+                    <h2>Projects</h2>
+
+                    <ul className="candidate-list">
+
+                        {profile.projects.map((project, index) => (
+                            <li
+                                key={index}
+                                dangerouslySetInnerHTML={{
+                                    __html: highlightText(
+                                        project,
+                                        filters
+                                    ),
+                                }}
+                            />
+                        ))}
+
+                    </ul>
+
+                </div>
+            )}
+
+            {/* ===========================
+                CERTIFICATIONS
+            =========================== */}
+
+            {profile.certifications?.length > 0 && (
+                <div className="candidate-section">
+
+                    <h2>Certifications</h2>
+
+                    <ul className="candidate-list">
+
+                        {profile.certifications.map((cert, index) => (
+                            <li
+                                key={index}
+                                dangerouslySetInnerHTML={{
+                                    __html: highlightText(
+                                        cert,
+                                        filters
+                                    ),
+                                }}
+                            />
+                        ))}
+
+                    </ul>
+
+                </div>
+            )}
+
+            {/* ===========================
+                LINKEDIN
+            =========================== */}
+
+            <div className="candidate-section">
+
+                <h2>LinkedIn</h2>
+
+                {profile.linkedin ? (
+                    <a
+                        href={profile.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="linkedin-link"
+                    >
+                        {profile.linkedin}
+                    </a>
+                ) : (
+                    <p>Profile Not Available</p>
+                )}
+
             </div>
-          </div>
-        )}
 
-        {profile.projects && profile.projects.length > 0 && (
-          <div className="candidate-card">
-            <h2>Projects</h2>
-
-            <ul>
-              {profile.projects.map((project, index) => (
-                <li key={index}>{project}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {profile.certifications &&
-          profile.certifications.length > 0 && (
-            <div className="candidate-card">
-              <h2>Certifications</h2>
-
-              <ul>
-                {profile.certifications.map((cert, index) => (
-                  <li key={index}>{cert}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-      </div>
-    </div>
-  );
+        </div>
+    );
 }
 
 export default CandidateViewer;

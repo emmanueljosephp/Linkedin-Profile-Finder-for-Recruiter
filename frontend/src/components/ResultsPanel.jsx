@@ -1,61 +1,147 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import ProfileCard from "./ProfileCard";
 import CandidateViewer from "./CandidateViewer";
+import { exportFavoritesToCSV } from "../utils/exportCSV";
 
-function ResultsPanel({ profiles, filters }) {
-  const [selectedProfile, setSelectedProfile] = useState(null);
+function ResultsPanel({
+    profiles,
+    filters,
+    favorites,
+    toggleFavorite,
+    activeTab,
+    setActiveTab,
+}) {
+    const [selectedProfile, setSelectedProfile] = useState(null);
+    const [visibleCount, setVisibleCount] = useState(20);
 
-  return (
-    <div className="results-panel">
 
-      <h2>
-        {profiles.length > 0
-          ? `${profiles.length} Profiles Found`
-          : "Search Results"}
-      </h2>
+    // Display search results or favorites depending on active tab
+    const displayedProfiles =
+        activeTab === "results" ? profiles : favorites;
 
-      <div className="results-container">
 
-        <div className="profile-list">
-          {profiles.length === 0 ? (
-            <p>No profiles found.</p>
-          ) : (
-            profiles.map((profile, index) => (
-              <ProfileCard
-                key={index}
-                profile={profile}
-                onSelect={setSelectedProfile}
-              />
-            ))
-          )}
-        </div>
+    useEffect(() => {
+        setSelectedProfile(null);
+        setVisibleCount(20);
+    }, [profiles, favorites, activeTab]);
 
-        {selectedProfile && (
-          <div className="overlay">
+    return (
+        <div className="results-panel">
+            <div className="results-header">
+                <div className="results-title">
+                    <h2>
+                        {activeTab === "results"
+                            ? "Candidate Results"
+                            : "⭐ Favorite Candidates"}
+                    </h2>
 
-            <div className="overlay-content">
+                    <span className="results-count">
+                        {displayedProfiles.length} Candidate
+                        {displayedProfiles.length !== 1 ? "s" : ""} Found
+                    </span>
+                </div>
 
-              <button
-                className="back-btn"
-                onClick={() => setSelectedProfile(null)}
-              >
-                ← Back to Results
-              </button>
+                <div className="results-tabs">
+                    <button
+                        className={
+                            activeTab === "results"
+                                ? "active-tab"
+                                : ""
+                        }
+                        onClick={() => setActiveTab("results")}
+                    >
+                        Results ({profiles.length})
+                    </button>
 
-              <CandidateViewer
-                profile={selectedProfile}
-                filters={filters}
-              />
+                    <button
+                        className={
+                            activeTab === "favorites"
+                                ? "active-tab"
+                                : ""
+                        }
+                        onClick={() => setActiveTab("favorites")}
+                    >
+                        ⭐ Favorites ({favorites.length})
+                    </button>
 
+                    {activeTab === "favorites" && favorites.length > 0 && (
+                        <button
+                            className="export-btn"
+                            onClick={() => exportFavoritesToCSV(favorites)}
+                        >
+                            📄 Export CSV
+                        </button>
+                    )}
+
+                </div>
             </div>
 
-          </div>
-        )}
+            {displayedProfiles.length === 0 ? (
+                <div className="empty-results">
+                    {activeTab === "results" ? (
+                        <>
+                            <h3>🔍 No LinkedIn profiles found</h3>
 
-      </div>
+                            <p>
+                                Try changing your search criteria or using fewer
+                                filters.
+                            </p>
+                        </>
+                    ) : (
+                        <>
+                            <h3>⭐ No favorite candidates yet</h3>
 
-    </div>
-  );
+                            <p>
+                                Click the ☆ icon on any profile to save it here.
+                            </p>
+                        </>
+                    )}
+                </div>
+            ) : (
+                <div className="results-container">
+                    {!selectedProfile ? (
+                        <>
+
+                            <div className="profile-list">
+                                {displayedProfiles.slice(0, visibleCount)
+                                    .map((profile, index) => (
+                                        <ProfileCard
+                                            key={profile.linkedin || index}
+                                            profile={profile}
+                                            filters={filters}
+                                            onSelect={setSelectedProfile}
+                                            selected={
+                                                selectedProfile?.linkedin ===
+                                                profile.linkedin
+                                            }
+                                            favorites={favorites}
+                                            toggleFavorite={toggleFavorite}
+                                        />
+                                    ))}
+
+                                {visibleCount < displayedProfiles.length && (
+                                    <button
+                                        className="load-more-btn"
+                                        onClick={() =>
+                                            setVisibleCount((count) => count + 20)
+                                        }
+                                    >
+                                        Load More
+                                    </button>
+                                )}
+                            </div>
+                        </>
+                    ) : (
+                        <CandidateViewer
+                            profile={selectedProfile}
+                            filters={filters}
+                            onBack={() => setSelectedProfile(null)}
+                        />
+                    )}
+                </div>
+            )}
+        </div>
+    );
 }
 
 export default ResultsPanel;

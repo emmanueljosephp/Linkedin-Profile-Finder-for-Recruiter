@@ -1,23 +1,55 @@
 export function highlightText(text, filters) {
-  if (!text) return "";
+    if (!text) return "";
 
-  let highlighted = text;
+    const stopWords = new Set([
+        "and",
+        "or",
+        "with",
+        "for",
+        "the",
+        "a",
+        "an",
+        "to",
+        "of",
+        "in",
+        "on",
+        "at",
+        "by"
+    ]);
 
-  Object.values(filters).forEach((keyword) => {
-    if (keyword && keyword.trim() !== "") {
-      const escapedKeyword = keyword.replace(
-        /[.*+?^${}()|[\]\\]/g,
-        "\\$&"
-      );
+    const keywords = [];
 
-      const regex = new RegExp(`(${escapedKeyword})`, "gi");
+    Object.values(filters).forEach((value) => {
+        if (!value) return;
 
-      highlighted = highlighted.replace(
-        regex,
-        "<mark>$1</mark>"
-      );
-    }
-  });
+        value
+            .split(/[\s,]+/)
+            .map((w) => w.trim())
+            .filter(
+                (w) =>
+                    w.length > 1 &&
+                    !stopWords.has(w.toLowerCase())
+            )
+            .forEach((w) => keywords.push(w));
+    });
 
-  return highlighted;
+    const uniqueKeywords = [...new Set(keywords)];
+
+    // Highlight longer keywords first
+    uniqueKeywords.sort((a, b) => b.length - a.length);
+
+    let highlighted = text;
+
+    uniqueKeywords.forEach((word) => {
+        const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+        const regex = new RegExp(`(${escaped})`, "gi");
+
+        highlighted = highlighted.replace(
+            regex,
+            "<mark>$1</mark>"
+        );
+    });
+
+    return highlighted;
 }
