@@ -13,7 +13,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
-        "https://linkedin-profile-finder-beige.vercel.app",
+        "https://linkedin-profile-finder-for-recruit.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
