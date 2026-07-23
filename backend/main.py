@@ -280,19 +280,20 @@ def search(
             query_parts.append(f'"{name.strip()}"')
 
         if job.strip():
-            query_parts.append(f'"{job.strip()}"')
+            query_parts.append(job.strip())
+
 
         if company.strip():
-            query_parts.append(f'"{company.strip()}"')
+            query_parts.append(company.strip())
 
         if location.strip():
-            query_parts.append(f'"{location.strip()}"')
+            query_parts.append(location.strip())
 
         if industry.strip():
-            query_parts.append(f'"{industry.strip()}"')
+            query_parts.append(industry.strip())
 
         if skills.strip():
-            query_parts.append(f'"{skills.strip()}"')
+            query_parts.append(skills.strip())
 
     query = " ".join(query_parts)
 
