@@ -18,7 +18,13 @@ export async function searchProfiles(filters) {
             throw new Error("Failed to fetch profiles");
         }
 
-        return await response.json();
+        const data = await response.json();
+
+        console.log("API Response:", data);
+        console.log("Profiles Count:", data.length);
+
+        return data;
+
     } catch (error) {
         console.error("Search API Error:", error);
         return [];

@@ -102,6 +102,9 @@ function App() {
     try {
       const results = await searchProfiles(searchFilters);
 
+      console.log("Results from API:", results);
+      console.log("Results length:", results.length);
+
       setProfiles(results);
       setActiveTab("results");
 
